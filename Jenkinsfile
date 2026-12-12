@@ -73,6 +73,8 @@ pipeline {
             export DOCKER_CONFIG="$(mktemp -d)"
             trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
+            echo $REGISTRY_USER
+            echo $REGISTRY
             printf '%s' "$REGISTRY_TOKEN" |
               docker login --username "$REGISTRY_USER" --password-stdin
 
