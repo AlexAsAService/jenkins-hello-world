@@ -1,6 +1,6 @@
 pipeline {
   agent {
-    label 'linux && docker && nodejs'
+    label 'linux && buildkit && nodejs'
   }
 
   options {
@@ -80,14 +80,24 @@ pipeline {
           sh '''
             set +x
             set -eu
+            umask 077
 
             export DOCKER_CONFIG="$(mktemp -d)"
             trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
-            printf '%s' "$REGISTRY_TOKEN" | \
-              docker login "$REGISTRY" --username "$REGISTRY_USER" --password-stdin
+            AUTH="$(printf '%s:%s' "$REGISTRY_USER" "$REGISTRY_TOKEN" | base64 -w0)"
 
-            docker push "$IMAGE_NAME:$BUILD_NUMBER"
+            printf '{"auths": {"%s": {"auth": "%s"}}}' \
+              "$REGISTRY" "$AUTH" \
+              > "$DOCKER_CONFIG/config.json"
+            
+            unset AUTH
+
+            buildctl build \
+              --frontend dockerfile.v0 \
+              --local context=. \
+              --local dockerfile \
+              --output type=image,name="$IMAGE_NAME:$BUILD_NUMBER",push=true
           '''
         }
       }

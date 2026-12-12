@@ -1,0 +1,10 @@
+node_modules
+.git
+src
+tests
+reports
+agent
+.env
+.env.*
+compose.yaml
+Jenkinsfile
