@@ -9,11 +9,15 @@ pipeline {
     disableConcurrentBuilds()
   }
 
-  environment {
-    IMAGE = 'jenkins-hello-world'
-  }
-
   stages {
+    stage('Validate Config') {
+      steps {
+        sh '''
+          : "${REGISTRY:?REGISTRY is required}"
+          : "${IMAGE_NAME:?IMAGE_NAME is required}"
+        '''
+      }
+    }
     stage('Checkout') {
       steps {
         checkout scm
@@ -52,7 +56,29 @@ pipeline {
     }
     stage('Containerize') {
       steps {
-        sh 'docker build -t "$IMAGE:$BUILD_NUMBER" .'
+        sh 'docker build -t "$IMAGE_NAME:$BUILD_NUMBER" .'
+      }
+    }
+    stage('Publish Image') {
+      steps {
+        withCredentials([usernamePassword(
+          credentialsId: 'registry-credentials',
+          usernameVariable: 'REGISTRY_USER',
+          passwordVariable: 'REGISTRY_TOKEN'
+        )]) {
+          sh '''
+            set +x
+            set -eu
+
+            export DOCKER_CONFIG="$(mktemp -d)"
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+            printf '%s' "$REGISTRY_TOKEN" |
+              docker login --username "$REGISTRY_USER" --password-stdin
+
+            docker push "$IMAGE_NAME:$BUILD_NUMBER"
+          '''
+        }
       }
     }
   }
