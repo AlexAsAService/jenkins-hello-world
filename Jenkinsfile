@@ -9,6 +9,17 @@ pipeline {
     disableConcurrentBuilds()
   }
 
+  parameters {
+    string(
+      name: 'REGISTRY',
+      defaultValue: 'ghcr.io',
+      description: 'Docker registry')
+    string(
+      name: 'IMAGE_NAME',
+      defaultValue: '',
+      description: 'Fully qualified container image name')
+  }
+
   stages {
     stage('Validate Config') {
       steps {
