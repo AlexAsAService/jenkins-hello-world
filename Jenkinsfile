@@ -24,6 +24,18 @@ pipeline {
         sh 'npm ci'
       }
     }
+    stage('Test') {
+      steps {
+        sh 'rm -rf reports'
+        sh 'pnpm test:ci'
+      }
+
+      post {
+        always {
+          junit 'reports/junit.xml'
+        }
+      }
+    }
     stage('Build') {
       steps {
         sh 'npm run build'
