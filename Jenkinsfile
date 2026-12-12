@@ -67,16 +67,14 @@ pipeline {
           passwordVariable: 'REGISTRY_TOKEN'
         )]) {
           sh '''
-            set -x
+            set +x
             set -eu
 
             export DOCKER_CONFIG="$(mktemp -d)"
             trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
-            echo $REGISTRY_USER
-            echo $REGISTRY
-            printf '%s' "$REGISTRY_TOKEN" |
-              docker login --username "$REGISTRY_USER" --password-stdin
+            printf '%s' "$REGISTRY_TOKEN" | \
+              docker login "$REGISTRY" --username "$REGISTRY_USER" --password-stdin
 
             docker push "$IMAGE_NAME:$BUILD_NUMBER"
           '''
