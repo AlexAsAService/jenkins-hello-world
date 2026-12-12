@@ -24,6 +24,11 @@ pipeline {
         sh 'npm ci'
       }
     }
+    stage('NPM Audit') {
+      steps {
+        sh 'npm audit --omit=dev --audit-level=moderate'
+      }
+    }
     stage('Test') {
       steps {
         sh 'rm -rf reports'
