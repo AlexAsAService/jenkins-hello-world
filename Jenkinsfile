@@ -67,7 +67,7 @@ pipeline {
           passwordVariable: 'REGISTRY_TOKEN'
         )]) {
           sh '''
-            set +x
+            set -x
             set -eu
 
             export DOCKER_CONFIG="$(mktemp -d)"
