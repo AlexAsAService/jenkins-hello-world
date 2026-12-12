@@ -91,7 +91,7 @@ pipeline {
             buildctl build \
               --frontend dockerfile.v0 \
               --local context=. \
-              --local dockerfile \
+              --local dockerfile=. \
               --output type=image,name="$IMAGE_NAME:$BUILD_NUMBER",push=true
           '''
         }
