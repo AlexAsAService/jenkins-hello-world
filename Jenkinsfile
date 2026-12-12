@@ -65,12 +65,7 @@ pipeline {
         sh 'npm run build'
       }
     }
-    stage('Containerize') {
-      steps {
-        sh 'docker build -t "$IMAGE_NAME:$BUILD_NUMBER" .'
-      }
-    }
-    stage('Publish Image') {
+    stage('Containerize and Publish Image') {
       steps {
         withCredentials([usernamePassword(
           credentialsId: 'registry-credentials',
