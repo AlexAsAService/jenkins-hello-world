@@ -27,7 +27,7 @@ pipeline {
     stage('Test') {
       steps {
         sh 'rm -rf reports'
-        sh 'npm test:ci'
+        sh 'npm run test:ci'
       }
 
       post {
