@@ -110,9 +110,9 @@ pipeline {
             --local dockerfile=. \
             --output type=oci,dest=image.tar
         '''
+      
+        archiveArtifacts artifacts: 'image.tar'
       }
-
-      archiveArtifacts artifacts: 'image.tar'
     }
     stage('Containerize and Publish Image') {
       when {
