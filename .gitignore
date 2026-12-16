@@ -3,3 +3,4 @@ dist/
 hidden-agent/
 reports/
 .env
+image.tar

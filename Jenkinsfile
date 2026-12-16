@@ -7,31 +7,62 @@ pipeline {
     skipDefaultCheckout()
     timestamps()
     disableConcurrentBuilds()
+
+    buildDiscarder(logRotator(
+      numToKeepStr: '10',
+      artifactNumToKeepStr: '3'
+    ))
   }
 
   parameters {
     string(
-      name: 'REGISTRY',
+      name: 'REGISTRY_OVERRIDE',
       defaultValue: 'ghcr.io',
-      description: 'Docker registry')
+      description: 'Optional docker registry override')
     string(
-      name: 'IMAGE_NAME',
+      name: 'IMAGE_NAME_OVERRIDE',
       defaultValue: '',
-      description: 'Fully qualified container image name')
+      description: 'Optional fully qualified container image name override')
   }
 
   stages {
-    stage('Validate Config') {
+    stage('Resolve Config') {
       steps {
-        sh '''
-          : "${REGISTRY:?REGISTRY is required}"
-          : "${IMAGE_NAME:?IMAGE_NAME is required}"
-        '''
+        script {
+          env.REGISTRY = params.REGISTRY_OVERRIDE?.trim() ?:
+            env.REGISTRY?.trim() ?: 'ghcr.io'            
+          env.IMAGE_NAME = params.IMAGE_NAME_OVERRIDE?.trim() ?:
+            env.IMAGE_NAME?.trim() ?: ''
+          
+          env.PUBLISH_IMAGE = (
+            env.BRANCH_NAME == 'master' && 
+            !env.CHANGE_ID &&
+            env.IMAGE_NAME
+          ) ? 'true' : 'false'
+
+          echo "Registry: ${env.REGISTRY}"
+          echo "Image Name: ${env.IMAGE_NAME}"
+          echo "Publish Image: ${env.PUBLISH_IMAGE}"
+        }
       }
     }
     stage('Checkout') {
       steps {
         checkout scm
+      }
+    }
+    stage('Build Context') {
+      steps {
+        sh '''
+          echo "Branch: ${BRANCH_NAME:-}"
+          echo "Commit: ${GIT_COMMIT:-}"
+          echo "PR ID: ${CHANGE_ID:-}"
+          echo "PR Source: ${CHANGE_BRANCH:-}"
+          echo "PR Target: ${CHANGE_TARGET:-}"
+          echo "Build Number: ${BUILD_NUMBER}"
+          echo "Job Name: ${JOB_NAME}"
+          echo "Workspace: ${WORKSPACE}"
+        '''
       }
     }
     stage('Install') {
@@ -65,7 +96,28 @@ pipeline {
         sh 'npm run build'
       }
     }
+    stage("Containerize") {
+      when {
+        environment name: 'PUBLISH_IMAGE', value: 'true'
+      }
+      steps {
+        sh '''
+          rm -f image.tar
+
+          buildctl build \
+            --frontend dockerfile.v0 \
+            --local context=. \
+            --local dockerfile=. \
+            --output type=oci,dest=image.tar
+        '''
+      }
+
+      archiveArtifacts artifacts: 'image.tar'
+    }
     stage('Containerize and Publish Image') {
+      when {
+        environment name: 'PUBLISH_IMAGE', value: 'true'
+      }
       steps {
         withCredentials([usernamePassword(
           credentialsId: 'registry-credentials',
@@ -101,7 +153,13 @@ pipeline {
 
   post {
     success {
-      echo "Successfully built ${env.IMAGE_NAME}:${env.BUILD_NUMBER}"
+      script {
+        if(env.PUBLISH_IMAGE == 'true') {
+          echo "Successfully published ${env.IMAGE_NAME}:${env.BUILD_NUMBER}"    
+        } else {
+          echo "Successfully built and archived OCI image"
+        }
+      }
     }
 
     failure{

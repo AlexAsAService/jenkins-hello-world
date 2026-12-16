@@ -8,3 +8,4 @@ agent
 .env.*
 compose.yaml
 Jenkinsfile
+image.tar
