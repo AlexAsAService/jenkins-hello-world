@@ -98,7 +98,7 @@ pipeline {
     }
     stage("Containerize") {
       when {
-        environment name: 'PUBLISH_IMAGE', value: 'true'
+        environment name: 'PUBLISH_IMAGE', value: 'false'
       }
       steps {
         sh '''
